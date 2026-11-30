@@ -30,6 +30,7 @@
     "web-contracts-diff": "node scripts/generate-contracts.mjs --check",
     "verify:bundle": "node scripts/check-budgets.mjs",
     "verify:release": "node scripts/validate-release.mjs --production",
+    "verify:staging": "node scripts/validate-release.mjs --staging",
     "verify:anvil-config": "node scripts/validate-release.mjs --anvil",
     "audit:runtime": "node scripts/audit-runtime.mjs"
   },
