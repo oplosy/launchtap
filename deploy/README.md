@@ -50,6 +50,8 @@ Before public deployment, point both DNS names at the host, allow TCP 80/443, co
 the exact HTTPS web origin in Privy, complete governance/audit sign-off, and run the root
 production release gate in a clean checkout with the same public configuration.
 Use the input/evidence checklist in `docs/runbooks/production-readiness.md`.
+A staging host on Robinhood Chain Testnet uses this same package with `RELEASE_TARGET=staging`
+and `staging.env.example`; see `docs/runbooks/staging-deployment.md`.
 To run more than one API replica (`docker compose up -d --scale api=N`), more hosts, or a CDN
 in front of the proxy, follow `docs/runbooks/scale-out-and-cdn.md`: rate limits are per replica,
 and a CDN needs its egress ranges trusted by both Caddy and the API.

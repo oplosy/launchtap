@@ -59,6 +59,8 @@ services:
         NEXT_PUBLIC_API_BASE_URL: https://${API_DOMAIN:?Set API_DOMAIN}
         NEXT_PUBLIC_RPC_URL: ${NEXT_PUBLIC_RPC_URL:?Set the public HTTPS RPC URL}
         NEXT_PUBLIC_WEB_ORIGIN: https://${WEB_DOMAIN:?Set WEB_DOMAIN}
+        # production (default) or staging: a testnet host, docs/runbooks/staging-deployment.md.
+        RELEASE_TARGET: ${RELEASE_TARGET:-production}
     environment:
       <<: *public-env
       API_INTERNAL_BASE_URL: *api-internal-base-url

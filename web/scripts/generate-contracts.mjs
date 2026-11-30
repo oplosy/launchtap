@@ -269,6 +269,8 @@ const generated =
 ` +
   `  deploymentId: string; chainId: number; name: string; engineVersion: 1 | 2; enabled: boolean;
 ` +
+  `  environment?: "local" | "testnet" | "production" | null;
+` +
   `  factory: string | null; explorerBase: string | null; weth: string | null;
 ` +
   `  uniswapV2Factory: string | null; uniswapV2Router02: string | null;
