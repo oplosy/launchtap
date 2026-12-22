@@ -113,7 +113,7 @@ or future launches must use them. The factory snapshots the actual selected valu
 | Initial virtual ETH           |                                 1.4 ETH | Curve pricing reserve; not launch-owned ETH             |
 | Initial virtual token reserve | 1,066,666,666.666666666666666667 tokens | Rounded upward to satisfy the exact boundary condition  |
 | Launch fee                    |                              0.0005 ETH | Accrues to the protocol treasury for pull-claim         |
-| Curve trade fee               |                                   1.00% | Split equally: 0.50% protocol and 0.50% creator         |
+| Curve trade fee               |                                   1.00% | Split 0.30% protocol and 0.70% creator                  |
 | Post-graduation trade fee     |                       0% from Launchpad | Vanilla Uniswap v2 trading; no Launchpad fee hook in v1 |
 | Snipe tax                     |                                    None | No time-based launch tax in v1                          |
 
@@ -541,6 +541,7 @@ exposed by the release workflow, not one of the five browser runtime values.
 | `NEXT_PUBLIC_PRIVY_APP_ID`  | Yes                             | Public ID of the reviewed Privy app; never put the verification key here                                         |
 | `NEXT_PUBLIC_DEPLOYMENT_ID` | Yes                             | Exact enabled deployment ID from generated reviewed contract configuration                                       |
 | `NEXT_PUBLIC_ENGINE_DEPLOYMENT_IDS` | No                      | Comma-separated engine deployments offered side by side; includes the deployment above, one per engine           |
+| `NEXT_PUBLIC_STOCK_ROUTING` | No                              | `1` shows the stock token ⇄ ETH conversion panel on Robinhood Chain mainnet; off until the legal opinion        |
 | `NEXT_PUBLIC_CHAIN_ID`      | Yes                             | Positive decimal chain ID matching that manifest exactly                                                         |
 | `NEXT_PUBLIC_API_BASE_URL`  | Yes                             | Public API base URL; HTTPS except localhost; no credentials, query, or fragment                                  |
 | `NEXT_PUBLIC_RPC_URL`       | Yes                             | Public RPC URL; HTTPS except localhost; no credentials, query, or fragment                                       |

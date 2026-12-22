@@ -31,6 +31,9 @@ export function deploymentEntry({ document, enabled, v4Record = null }) {
     chainId: document.chainId,
     name: document.name ?? document.target,
     engineVersion,
+    // "local" | "testnet" | "production" from the reviewed manifest; a dependency-only config
+    // (no manifest yet) has none. The release gate binds staging and production to it.
+    environment: document.environment ?? null,
     enabled: enabled && Boolean(document.factory),
     factory: document.factory ?? null,
     explorerBase: document.explorerBase ?? null,

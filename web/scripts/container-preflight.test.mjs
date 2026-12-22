@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { apiInternalErrors, configurationDrift, publicKeys } from "./container-preflight.mjs";
+import {
+  apiInternalErrors,
+  builtTarget,
+  configurationDrift,
+  publicKeys,
+} from "./container-preflight.mjs";
 
 describe("container promotion", () => {
   const built = Object.fromEntries(publicKeys.map((key) => [key, `built-${key}`]));
@@ -17,6 +22,28 @@ describe("container promotion", () => {
     expect(errors).toHaveLength(2);
     expect(errors.join("\n")).toContain("NEXT_PUBLIC_API_BASE_URL differs");
     expect(errors.join("\n")).toContain("NEXT_PUBLIC_DEPLOYMENT_ID differs");
+  });
+});
+
+describe("release target baked into the image", () => {
+  const built = Object.fromEntries(publicKeys.map((key) => [key, `built-${key}`]));
+
+  it("treats an image without a recorded target as production", () => {
+    expect(builtTarget(built)).toBe("production");
+    expect(builtTarget({ ...built, RELEASE_TARGET: "staging" })).toBe("staging");
+  });
+
+  it("refuses an unknown recorded target", () => {
+    expect(() => builtTarget({ RELEASE_TARGET: "anvil" })).toThrow("Unknown RELEASE_TARGET anvil");
+  });
+
+  it("rejects a runtime target that differs from the recorded one", () => {
+    const staging = { ...built, RELEASE_TARGET: "staging" };
+    expect(configurationDrift(staging, { ...built })).toEqual([]);
+    expect(configurationDrift(staging, { ...built, RELEASE_TARGET: "staging" })).toEqual([]);
+    expect(configurationDrift(built, { ...built, RELEASE_TARGET: "staging" })).toEqual([
+      "RELEASE_TARGET differs from the built image; rebuild before promotion",
+    ]);
   });
 });
 

@@ -27,8 +27,11 @@ const valid = {
 
 describe("release target validation", () => {
   it("fails closed for an unknown target and missing values", () => {
+    expect(validateReleaseEnvironment({}, "preview")).toContain(
+      "release mode must be production, staging or anvil",
+    );
     expect(validateReleaseEnvironment({}, "staging")).toContain(
-      "release mode must be production or anvil",
+      "NEXT_PUBLIC_WEB_ORIGIN is required",
     );
     expect(validateReleaseEnvironment({}, "production")).toContain(
       "NEXT_PUBLIC_WEB_ORIGIN is required",
@@ -118,6 +121,90 @@ describe("release target validation", () => {
     expect(
       validateReleaseEnvironment({ ...valid, NEXT_PUBLIC_E2E_FIXTURE: "1" }, "anvil", reviewed),
     ).toEqual([]);
+  });
+
+  describe("staging", () => {
+    const testnet = [
+      { ...reviewed[0], deploymentId: "robinhood-testnet-v2", environment: "testnet" },
+    ];
+    const stagingEnv = {
+      ...valid,
+      NEXT_PUBLIC_DEPLOYMENT_ID: "robinhood-testnet-v2",
+      NEXT_PUBLIC_RPC_URL: "https://rpc.testnet.chain.robinhood.com",
+    };
+    const draft = { terms: { status: "draft" }, privacy: { status: "draft" } };
+
+    it("accepts a reviewed testnet deployment with draft legal documents", () => {
+      expect(validateReleaseEnvironment(stagingEnv, "staging", testnet, draft)).toEqual([]);
+    });
+
+    it("refuses a deployment that is not reviewed as testnet", () => {
+      for (const environment of ["production", "local", undefined])
+        expect(
+          validateReleaseEnvironment(
+            stagingEnv,
+            "staging",
+            [{ ...testnet[0], environment }],
+            draft,
+          ),
+        ).toContain("staging requires a deployment reviewed as testnet");
+    });
+
+    it("keeps every other hosted check", () => {
+      for (const value of ["https://e2e-rpc.example", "http://127.0.0.1", "https://anvil.example"])
+        expect(
+          validateReleaseEnvironment(
+            { ...stagingEnv, NEXT_PUBLIC_RPC_URL: value },
+            "staging",
+            testnet,
+            draft,
+          ),
+        ).toContain("NEXT_PUBLIC_RPC_URL contains a fixture or test value");
+      expect(
+        validateReleaseEnvironment(
+          { ...stagingEnv, NEXT_PUBLIC_E2E_FIXTURE: "1" },
+          "staging",
+          testnet,
+          draft,
+        ),
+      ).toContain("E2E fixture is not deployable");
+      expect(
+        validateReleaseEnvironment(
+          { ...stagingEnv, NEXT_PUBLIC_API_BASE_URL: "http://api.example" },
+          "staging",
+          testnet,
+          draft,
+        ),
+      ).toContain("NEXT_PUBLIC_API_BASE_URL must use https outside Anvil");
+      expect(
+        validateReleaseEnvironment(
+          stagingEnv,
+          "staging",
+          [{ ...testnet[0], enabled: false }],
+          draft,
+        ),
+      ).toContain("deployment is disabled in the reviewed manifest");
+    });
+
+    it("never lets production use a testnet or local deployment", () => {
+      for (const environment of ["testnet", "local"])
+        expect(
+          validateReleaseEnvironment(
+            valid,
+            "production",
+            [{ ...reviewed[0], environment }],
+            approved,
+          ),
+        ).toContain(`production cannot use a ${environment} deployment`);
+      expect(
+        validateReleaseEnvironment(
+          valid,
+          "production",
+          [{ ...reviewed[0], environment: "production" }],
+          approved,
+        ),
+      ).toEqual([]);
+    });
   });
 
   it("refuses a production release while a legal document is a draft", () => {

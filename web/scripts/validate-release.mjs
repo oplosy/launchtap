@@ -4,6 +4,7 @@ import process from "node:process";
 import { pathToFileURL } from "node:url";
 
 const production = process.argv.includes("--production");
+const staging = process.argv.includes("--staging");
 const anvil = process.argv.includes("--anvil");
 const required = [
   "NEXT_PUBLIC_PRIVY_APP_ID",
@@ -15,6 +16,11 @@ const required = [
 // A fixture word must start a token ("testnet", "e2e-rpc"), so random IDs that merely contain
 // the letters ("cmabe2e9", "latest") are not rejected. Mirrors src/config/release.ts.
 const fixture = /(?:^|[^a-z0-9])(?:task6|e2e|anvil|localhost|test|mock|fixture)|127\.0\.0\.1/i;
+// Staging runs against a reviewed testnet deployment, so "testnet" IDs and RPC hosts are expected
+// there; every other fixture word still fails (docs/specs/2026-11-30-staging-target-preflight.md).
+const stagingFixture = /(?:^|[^a-z0-9])(?:task6|e2e|anvil|localhost|mock|fixture)|127\.0\.0\.1/i;
+export const releaseModes = ["production", "staging", "anvil"];
+const hosted = (mode) => mode === "production" || mode === "staging";
 const v4AddressKeys = ["poolManager", "permit2", "universalRouter", "v4Quoter", "hook", "locker"];
 
 // reviewedAddressesComplete checks the addresses the web app needs for the deployment's engine:
@@ -90,21 +96,25 @@ function validateUrl(value, key, { allowHttp = false, originOnly = false } = {})
   return undefined;
 }
 
+export function cliMode() {
+  return production ? "production" : staging ? "staging" : anvil ? "anvil" : "unknown";
+}
+
 export function validateReleaseEnvironment(
   env = process.env,
-  mode = production ? "production" : anvil ? "anvil" : "unknown",
+  mode = cliMode(),
   deployments = readReviewedDeployments().deployments,
   legalDocuments = readLegalDocuments(),
 ) {
   const errors = [];
-  if (mode !== "production" && mode !== "anvil")
-    errors.push("release mode must be production or anvil");
-  if (mode === "production")
+  if (!releaseModes.includes(mode))
+    errors.push("release mode must be production, staging or anvil");
+  if (hosted(mode)) {
     for (const key of required) if (!env[key]?.trim()) errors.push(`${key} is required`);
-  if (mode === "production") {
     if (env.NEXT_PUBLIC_E2E_FIXTURE?.trim() === "1") errors.push("E2E fixture is not deployable");
+    const forbidden = mode === "staging" ? stagingFixture : fixture;
     for (const key of required)
-      if (fixture.test(env[key] ?? "")) errors.push(`${key} contains a fixture or test value`);
+      if (forbidden.test(env[key] ?? "")) errors.push(`${key} contains a fixture or test value`);
     const originError = validateUrl(env.NEXT_PUBLIC_WEB_ORIGIN, "NEXT_PUBLIC_WEB_ORIGIN", {
       originOnly: true,
     });
@@ -121,11 +131,20 @@ export function validateReleaseEnvironment(
         candidate.deploymentId === env.NEXT_PUBLIC_DEPLOYMENT_ID &&
         String(candidate.chainId) === env.NEXT_PUBLIC_CHAIN_ID,
     );
-    errors.push(...legalDocumentErrors(legalDocuments));
+    // Counsel approval gates a real-value launch; a testnet staging host shows the drafts.
+    if (mode === "production") errors.push(...legalDocumentErrors(legalDocuments));
     if (!deployment) errors.push("deployment ID and chain ID are not in the reviewed manifest");
     else if (!deployment.enabled) errors.push("deployment is disabled in the reviewed manifest");
     else if (!reviewedAddressesComplete(deployment))
       errors.push("enabled deployment is missing reviewed contract addresses");
+    if (deployment && mode === "staging" && deployment.environment !== "testnet")
+      errors.push("staging requires a deployment reviewed as testnet");
+    if (
+      deployment &&
+      mode === "production" &&
+      ["testnet", "local"].includes(deployment.environment)
+    )
+      errors.push(`production cannot use a ${deployment.environment} deployment`);
   } else if (mode === "anvil" && env.NEXT_PUBLIC_E2E_FIXTURE?.trim() !== "1") {
     errors.push("Anvil gate requires NEXT_PUBLIC_E2E_FIXTURE=1");
   }
@@ -140,7 +159,7 @@ export function validateReleaseEnvironment(
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const mode = production ? "production" : anvil ? "anvil" : "unknown";
+  const mode = cliMode();
   const errors = validateReleaseEnvironment(process.env, mode);
   if (errors.length) {
     console.error("Release validation failed:");

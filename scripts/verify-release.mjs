@@ -6,6 +6,13 @@ import { pathToFileURL } from "node:url";
 const root = path.resolve(import.meta.dirname, "..");
 const task = ["run", "github.com/go-task/task/v3/cmd/task@v3.53.1", "verify"];
 const defaultReleaseCommandTimeoutMs = 10 * 60 * 1000;
+// staging is a hosted testnet release (docs/specs/2026-11-30-staging-target-preflight.md).
+const releaseTargets = ["production", "staging", "anvil"];
+const configCheck = {
+  production: ["verify:release", "--production"],
+  staging: ["verify:staging", "--staging"],
+  anvil: ["verify:anvil-config", "--anvil"],
+};
 
 export function selectPowerShellCommand(platform = process.platform) {
   // PowerShell 7 is required by the contract scripts on every host. Windows
@@ -26,11 +33,11 @@ export function selectedTarget(argv = process.argv, env = process.env) {
     : env.RELEASE_TARGET;
   if (!target)
     throw new Error(
-      "Release target is required. Use --target=production or --target=anvil.",
+      "Release target is required. Use --target=production, --target=staging or --target=anvil.",
     );
-  if (target !== "production" && target !== "anvil")
+  if (!releaseTargets.includes(target))
     throw new Error(
-      `Unknown release target: ${target}. Use production or anvil.`,
+      `Unknown release target: ${target}. Use production, staging or anvil.`,
     );
   return target;
 }
@@ -87,7 +94,8 @@ function terminateProcessTree(pid, platform = process.platform) {
 
 export function run(command, args, cwd, env = {}, options = {}) {
   console.log(`\n> ${command} ${args.join(" ")}`);
-  const timeoutMs = options.timeoutMs ?? releaseCommandTimeoutMs({ ...process.env, ...env });
+  const timeoutMs =
+    options.timeoutMs ?? releaseCommandTimeoutMs({ ...process.env, ...env });
   const result = spawnSync(command, args, {
     cwd,
     env: { ...process.env, ...env },
@@ -148,14 +156,10 @@ export function runReleaseVerification(
   // local Windows runs use the documented Playwright fallback in config.
   // The selected target is part of the release gate. Production cannot proceed
   // without real reviewed deployment, Privy, API, RPC, and public-origin values.
+  const [script, flag] = configCheck[target];
   run(
     npm,
-    [
-      "run",
-      target === "production" ? "verify:release" : "verify:anvil-config",
-      "--",
-      target === "production" ? "--production" : "--anvil",
-    ],
+    ["run", script, "--", flag],
     path.join(root, "web"),
     target === "anvil" ? { NEXT_PUBLIC_E2E_FIXTURE: "1" } : {},
   );

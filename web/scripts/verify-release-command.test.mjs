@@ -6,7 +6,18 @@ import {
   releaseCommandTimeoutMs,
   run,
   selectPowerShellCommand,
+  selectedTarget,
 } from "../../scripts/verify-release.mjs";
+
+describe("root release gate target", () => {
+  it("accepts production, staging and anvil and nothing else", () => {
+    for (const target of ["production", "staging", "anvil"])
+      expect(selectedTarget([`--target=${target}`], {})).toBe(target);
+    expect(selectedTarget([], { RELEASE_TARGET: "staging" })).toBe("staging");
+    expect(() => selectedTarget(["--target=preview"], {})).toThrow("Unknown release target");
+    expect(() => selectedTarget([], {})).toThrow("Release target is required");
+  });
+});
 
 describe("root release gate PowerShell selection", () => {
   it("uses PowerShell 7 on Windows and Unix hosts", () => {

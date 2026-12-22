@@ -5289,6 +5289,74 @@ export const browserAbis = {
   "v4Quoter": [
     {
       "type": "function",
+      "name": "quoteExactInput",
+      "inputs": [
+        {
+          "name": "params",
+          "type": "tuple",
+          "internalType": "struct IV4Quoter.QuoteExactParams",
+          "components": [
+            {
+              "name": "exactCurrency",
+              "type": "address",
+              "internalType": "Currency"
+            },
+            {
+              "name": "path",
+              "type": "tuple[]",
+              "internalType": "struct PathKey[]",
+              "components": [
+                {
+                  "name": "intermediateCurrency",
+                  "type": "address",
+                  "internalType": "Currency"
+                },
+                {
+                  "name": "fee",
+                  "type": "uint24",
+                  "internalType": "uint24"
+                },
+                {
+                  "name": "tickSpacing",
+                  "type": "int24",
+                  "internalType": "int24"
+                },
+                {
+                  "name": "hooks",
+                  "type": "address",
+                  "internalType": "contract IHooks"
+                },
+                {
+                  "name": "hookData",
+                  "type": "bytes",
+                  "internalType": "bytes"
+                }
+              ]
+            },
+            {
+              "name": "exactAmount",
+              "type": "uint128",
+              "internalType": "uint128"
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "amountOut",
+          "type": "uint256",
+          "internalType": "uint256"
+        },
+        {
+          "name": "gasEstimate",
+          "type": "uint256",
+          "internalType": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable"
+    },
+    {
+      "type": "function",
       "name": "quoteExactInputSingle",
       "stateMutability": "nonpayable",
       "inputs": [
@@ -5485,6 +5553,7 @@ export type ReviewedV4Deployment = {
 
 export type ReviewedDeployment = {
   deploymentId: string; chainId: number; name: string; engineVersion: 1 | 2; enabled: boolean;
+  environment?: "local" | "testnet" | "production" | null;
   factory: string | null; explorerBase: string | null; weth: string | null;
   uniswapV2Factory: string | null; uniswapV2Router02: string | null;
   marketLinks: { dexscreenerChain?: string; geckoterminalNetwork?: string } | null;
@@ -5497,6 +5566,7 @@ export const reviewedDeployments: readonly ReviewedDeployment[] = [
     "chainId": 4663,
     "name": "Robinhood Chain",
     "engineVersion": 1,
+    "environment": null,
     "enabled": false,
     "factory": null,
     "explorerBase": "https://robinhoodchain.blockscout.com",
@@ -5511,6 +5581,7 @@ export const reviewedDeployments: readonly ReviewedDeployment[] = [
     "chainId": 46630,
     "name": "Robinhood Chain Testnet",
     "engineVersion": 1,
+    "environment": "testnet",
     "enabled": true,
     "factory": "0xedddb61a53226ffdc6ecf7c042b803e769168d55",
     "explorerBase": "https://explorer.testnet.chain.robinhood.com",

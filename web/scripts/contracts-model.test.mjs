@@ -59,6 +59,16 @@ describe("reviewed deployment entries", () => {
     ).toThrow(/chain 1/);
   });
 
+  it("carries the manifest environment, or null for a dependency-only config", () => {
+    const manifest = { ...v2Manifest, environment: "testnet" };
+    expect(deploymentEntry({ document: manifest, enabled: true, v4Record }).environment).toBe(
+      "testnet",
+    );
+    expect(deploymentEntry({ document: v2Manifest, enabled: true, v4Record }).environment).toBe(
+      v2Manifest.environment ?? null,
+    );
+  });
+
   it("keeps engine-1 manifests on the Uniswap V2 fields with no V4 section", () => {
     const entry = deploymentEntry({
       document: {
