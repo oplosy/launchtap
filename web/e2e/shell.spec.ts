@@ -131,7 +131,7 @@ test("dropdown options follow the active theme", async ({ page, context, baseURL
   }
 });
 
-test("dropdowns open into a rounded, animated picker", async ({ page }) => {
+test("dropdowns open into a rounded, animated picker", async ({ page }, testInfo) => {
   await page.goto("/explore");
   const select = page.locator("select").first();
   await expect(select).toBeAttached();
@@ -147,7 +147,11 @@ test("dropdowns open into a rounded, animated picker", async ({ page }) => {
   test.skip(!style.supported, "This browser draws the native list.");
   expect(style.appearance).toBe("base-select");
   expect(style.radius).toBeGreaterThanOrEqual(12);
-  expect(style.transition).toContain("opacity");
+  if (testInfo.project.name === "reduced-motion") {
+    expect(style.transition).toBe("none");
+  } else {
+    expect(style.transition).toContain("opacity");
+  }
 });
 
 test("the footer is a list of sections that open one by one", async ({ page }) => {
