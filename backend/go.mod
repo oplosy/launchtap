@@ -1,11 +1,11 @@
 module github.com/Contictus/launchtap/backend
 
-go 1.26.0
+go 1.26.10
 
 toolchain go1.26.12
 
 require (
-	github.com/danielgtaylor/huma/v2 v2.39.1
+	github.com/danielgtaylor/huma/v2 v2.41.0
 	github.com/ethereum/go-ethereum v1.17.5
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/pressly/goose/v3 v3.30.1
